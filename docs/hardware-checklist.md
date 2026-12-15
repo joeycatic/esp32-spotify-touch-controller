@@ -2,6 +2,16 @@
 
 Automated checks use `make test && make build-idf`. Physical checks require Spotify Premium, 2.4 GHz Wi-Fi, and a Spotify Connect playback device.
 
+## Prebuilt setup acceptance
+
+**UNVERIFIED ON HARDWARE.** Use an exact Waveshare ESP32-S3-Touch-LCD-7B (SKU 31726) and record the release tag and tested host OS.
+
+1. Save a verified backup of a demo board. Connect UART1, route the CH343 to the ESP32, and flash from the Pages installer in Chrome or Edge with **Erase device** unchecked. Disconnect all power for ten seconds, reconnect UART1, and verify the setup screen.
+2. Run the standalone provisioner from the same release. Confirm Spotify authorization, serial acknowledgment, and restart into the configured screen.
+3. Start Spotify playback on a separate device. Confirm the track appears and pause/resume works from the controller.
+4. Run the checked updater on the provisioned board. Disconnect all power for ten seconds, reconnect UART1, and confirm Wi-Fi and Spotify recover without re-entering credentials.
+5. Reset while holding BOOT. Confirm the board enters serial provisioning and can accept setup again.
+
 ## Automated checks
 
 - [x] Board capability and layout constants are tested.

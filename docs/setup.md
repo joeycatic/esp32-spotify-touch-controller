@@ -1,5 +1,7 @@
 # Setup Guide
 
+For prebuilt firmware and the standalone provisioner, start with the [no-toolchain quick start](../README.md#quick-start-no-toolchain). This guide also covers building from source, backing up or recovering the board, and common setup failures.
+
 ## 1. Install the Local Toolchain
 
 From the repository root:
@@ -39,7 +41,7 @@ On Windows, use the matching PowerShell scripts:
 
 Full setup and prerequisites are in [firmware/idf/README.md](../firmware/idf/README.md).
 
-`make build` remains available as a faster Arduino CLI compile, but use
+`make build` remains available as a faster Arduino CLI compile. Use
 `make build-idf` for firmware intended to run on the 7B.
 
 ## 2. Flash the Board
@@ -106,7 +108,7 @@ Disconnect all power for ten seconds after esptool verifies the write, then reco
    ```
 
 4. Save the settings.
-5. Add the Spotify account you will use to the app's allowlist. Development Mode apps allow up to five users, and the app owner needs an active Premium subscription. See [Spotify's Development Mode requirements](https://developer.spotify.com/documentation/web-api/concepts/quota-modes).
+5. Add the Spotify account you will use to the app's allowlist in **User Management**. Development Mode (Personal) allows up to five users, and the app owner needs an active Premium subscription. [Spotify app requirements](https://developer.spotify.com/personal/documentation/web-api/concepts/apps)
 6. Copy the application Client ID. A client secret is neither needed nor accepted by this project.
 
 ## 4. Provision over Serial
@@ -181,8 +183,8 @@ On the 7B, the bottom navigation provides Now Playing, Library, Devices, Volume,
 
 ## Reprovisioning and Recovery
 
-- Change Wi-Fi or renew authorization: reset while holding BOOT, then run `make provision`. BOOT is sampled only at startup because GPIO0 becomes an RGB display signal.
-- Grant the library-save permission to an existing installation: reset while holding BOOT, then run `make provision` again. The authorization now includes `user-library-modify`; enter the Client ID and Wi-Fi details when prompted.
+- To change Wi-Fi or renew authorization, reset while holding BOOT, then run the standalone provisioner or `make provision`. BOOT is sampled only at startup because GPIO0 becomes an RGB display signal.
+- To grant the library-save permission to an existing installation, reset while holding BOOT, then provision again. The authorization includes `user-library-modify`. Enter the Client ID and Wi-Fi details when prompted.
 - Factory reset: open the gear screen and hold **Reset setup** for three seconds. Releasing early cancels it.
 - Revoke access remotely: remove the application under the Spotify account’s connected-app settings. The controller will request USB authorization again after refresh fails.
 

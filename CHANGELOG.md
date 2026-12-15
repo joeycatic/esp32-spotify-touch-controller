@@ -20,6 +20,7 @@ All notable changes to this project are documented here.
   and current-track states.
 - Report the 7B's boot-tuned 120 MHz PSRAM profile accurately; runtime
   temperature retuning is unsupported on this board.
+- Lead with the no-toolchain quick start and document release, backup, and hardware verification steps.
 
 ### Removed
 

@@ -8,6 +8,7 @@ All notable changes to this project are documented here.
 
 - View the Spotify up-next queue and add tracks from playlists or Liked Songs.
 - Save or remove the currently playing track or episode from the Spotify library.
+- Document the plan for prebuilt 7B firmware, safer first-time flashing, and toolchain-free provisioning.
 
 ### Changed
 

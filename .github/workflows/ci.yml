@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      package-host-tools:
+        description: Build and smoke-test the standalone release tools
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -16,6 +21,7 @@ concurrency:
 
 jobs:
   test-and-build:
+    if: ${{ !inputs.package-host-tools }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -31,9 +37,15 @@ jobs:
         run: make build
 
   idf-7b:
+    if: ${{ !inputs.package-host-tools }}
     uses: ./.github/workflows/build-idf.yml
 
+  host-tools:
+    if: github.event_name == 'workflow_dispatch' && inputs.package-host-tools
+    uses: ./.github/workflows/build-host-tools.yml
+
   flash-page:
+    if: ${{ !inputs.package-host-tools }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     defaults:

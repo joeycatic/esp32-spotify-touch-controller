@@ -8,6 +8,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 IDF_BUILD_DIR="${PROJECT_ROOT}/build/firmware-idf"
 IDF_PROJECT_DIR="${PROJECT_ROOT}/firmware/idf"
+IDF_REQUIRED_VERSION="v5.5.5"
 ESPTOOL="${PROJECT_ROOT}/.arduino/data/packages/esp32/tools/esptool_py/5.3.1/esptool"
 
 activate_idf() {
@@ -21,8 +22,8 @@ activate_idf() {
 
   local version
   version="$(git -C "${IDF_PATH}" describe --tags --exact-match 2>/dev/null || true)"
-  if [[ "${version}" != "v5.5.5" ]]; then
-    echo "This target requires ESP-IDF v5.5.5 (found: ${version:-unknown})." >&2
+  if [[ "${version}" != "${IDF_REQUIRED_VERSION}" ]]; then
+    echo "This target requires ESP-IDF ${IDF_REQUIRED_VERSION} (found: ${version:-unknown})." >&2
     exit 1
   fi
 

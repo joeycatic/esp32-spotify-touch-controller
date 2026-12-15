@@ -4,6 +4,8 @@ For prebuilt firmware and the standalone provisioner, start with the [no-toolcha
 
 ## 1. Install the Local Toolchain
 
+Run `make doctor` to see which dependencies are present and how to fix missing prerequisites. Use `make doctor PORT=/dev/ttyACM0` to check a specific UART1 port on Linux. On Windows, run `./scripts/doctor.ps1` from PowerShell. These checks do not install dependencies, open the serial port, or write device data.
+
 From the repository root:
 
 ```bash
@@ -83,8 +85,8 @@ At boot, firmware brings up the I²C bus on GPIO8/9, the `0x24` expander and the
 Before replacing the Waveshare demo, make a local 16 MB backup from the same 7B over UART1. Use the [standalone esptool 5.3.1 download](https://github.com/espressif/esptool/releases/tag/v5.3.1) or the pinned esptool installed by `make bootstrap`. Replace `PORT` with the UART1 port and invoke the binary by its path if it is outside your `PATH`.
 
 ```text
-esptool --chip esp32s3 --port PORT read-flash 0x0 0x1000000 7b-recovery.bin
-esptool --chip esp32s3 --port PORT read-flash 0x0 0x1000000 7b-recovery-check.bin
+esptool --chip esp32s3 --port PORT --after no-reset-stub read-flash 0x0 0x1000000 7b-recovery.bin
+esptool --chip esp32s3 --port PORT --before no-reset read-flash 0x0 0x1000000 7b-recovery-check.bin
 ```
 
 Verify both files are 16,777,216 bytes and have identical SHA-256 hashes. Use `sha256sum` on Linux, `shasum -a 256` on macOS, or `Get-FileHash -Algorithm SHA256` in PowerShell. Keep one verified copy and its hash private. Flash images taken from a provisioned board can contain Wi-Fi and Spotify credentials. For the source-built flasher's separate backup directory and manifest requirements, see the [ESP-IDF hardware comparison guide](../firmware/idf/README.md#hardware-comparison).
@@ -200,7 +202,7 @@ PYTHONPATH=tools/provision .venv/bin/python -m spotify_provision.ports
 
 To recover the 7B through its regular USB connector, hold BOOT while reconnecting USB and keep it held until a download begins. Prefer UART1 for normal use.
 
-On Fedora, add the current account to the serial-access group if the device is owned by `root:dialout`, then log out and back in:
+On Linux, add the current account to the serial-access group if the device is owned by `root:dialout`, then log out and back in:
 
 ```bash
 sudo usermod -aG dialout "$(id -un)"

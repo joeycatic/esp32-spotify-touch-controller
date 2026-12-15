@@ -78,7 +78,7 @@ class ProtocolTests(unittest.TestCase):
         self.assertNotIn(VALID.client_id, summary)
 
     def test_serial_provisioning_accepts_success_acknowledgement(self):
-        fake = FakeSerial(b'{"v":1,"type":"provision_result","ok":true}\n')
+        fake = FakeSerial(b'[]\n{"v":1,"type":"provision_result","ok":true}\n')
         result = provision_serial(
             "/dev/fake",
             VALID,
@@ -143,13 +143,16 @@ class PortAccessTests(unittest.TestCase):
         return str(raised.exception)
 
     def test_missing_port_is_reported_before_anything_else_runs(self):
-        with self.assertRaisesRegex(ProvisioningError, "does not exist"):
+        with self.assertRaisesRegex(ProvisioningError, "does not exist") as raised:
             check_port_access("/dev/definitely-not-a-port")
+        self.assertIn("UART1 / USB TO UART", str(raised.exception))
+        self.assertIn("DIP switch", str(raised.exception))
 
     def test_unreadable_port_names_the_owning_group_and_how_to_join_it(self):
         message = self.denied()
         self.assertIn("dialout", message)
         self.assertIn("usermod", message)
+        self.assertIn("DIP switch", message)
 
     def test_stale_session_membership_is_diagnosed_specifically(self):
         message = self.denied(listed=True)
@@ -164,6 +167,11 @@ class PortAccessTests(unittest.TestCase):
 
     def test_accessible_port_passes(self):
         check_port_access(self.port, access=lambda _path, _mode: True)
+
+    def test_unknown_admin_group_does_not_suggest_joining_it(self):
+        message = self.denied(group="root")
+        self.assertIn("administrator", message)
+        self.assertNotIn("usermod", message)
 
 
 class SerialOpenTests(unittest.TestCase):

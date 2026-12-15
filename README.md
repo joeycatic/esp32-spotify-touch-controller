@@ -85,6 +85,7 @@ Use Linux, macOS, or WSL with Python 3, `curl`, `tar`, `git`, and `g++`. The sou
 
 | Command | Purpose |
 | --- | --- |
+| `make doctor` | Diagnose the source-build tools, ESP-IDF environment, and Linux UART1 access |
 | `make bootstrap` | Install pinned Arduino libraries and the local provisioning environment |
 | `make test` | Run native C++ and Python checks |
 | `make build` | Compile the development target using Arduino CLI |

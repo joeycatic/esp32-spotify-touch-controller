@@ -1,7 +1,10 @@
-.PHONY: bootstrap test build flash monitor provision build-idf flash-idf
+.PHONY: bootstrap doctor test build flash monitor provision build-idf flash-idf
 
 bootstrap:
 	./scripts/bootstrap.sh
+
+doctor:
+	./scripts/doctor.sh
 
 test:
 	./scripts/test.sh

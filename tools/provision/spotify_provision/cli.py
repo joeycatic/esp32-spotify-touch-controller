@@ -17,12 +17,16 @@ from .protocol import (
     check_port_access,
     provision_serial,
 )
-from .ports import PortResolutionError, detected_port
+from .ports import UART1_HINT, PortResolutionError, detected_port
 
 
 def detect_port() -> str:
     try:
         return detected_port()
+    except ModuleNotFoundError as error:
+        if error.name != "serial":
+            raise
+        raise ProvisioningError("pyserial is missing. Run make bootstrap or use the standalone provisioner.") from error
     except PortResolutionError as error:
         raise ProvisioningError(str(error)) from error
 
@@ -96,6 +100,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Spotify authorization failed: {error}", file=sys.stderr)
         print(f"In the Spotify Developer Dashboard, check that {REDIRECT_URI} is saved exactly "
               "and that your Premium account is allowlisted.", file=sys.stderr)
+        return 1
+    except OSError as error:
+        print(f"Serial connection failed: {error}\n{UART1_HINT}", file=sys.stderr)
         return 1
     except (ProvisioningError, RuntimeError, EOFError, KeyboardInterrupt) as error:
         print(f"Setup failed: {error}", file=sys.stderr)

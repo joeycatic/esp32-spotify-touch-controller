@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Flash your 7B · ESP32 Spotify Touch Controller</title>
+    <link rel="stylesheet" href="./flash.css">
+    <script type="module" src="./flash.js"></script>
+  </head>
+  <body>
+    <header class="page-header">
+      <a href="https://github.com/joeycatic/esp32-spotify-touch-controller">ESP32 Spotify Touch Controller</a>
+      <a id="release-link" href="https://github.com/joeycatic/esp32-spotify-touch-controller/releases">Releases</a>
+    </header>
+    <main>
+      <h1>Flash your 7B.</h1>
+      <p class="intro">For the Waveshare ESP32-S3-Touch-LCD-7B, SKU 31726. The browser installer uses desktop Chrome or Edge.</p>
+      <p class="status" id="release-status" role="status">Checking for a firmware release…</p>
+      <section class="connect" aria-labelledby="connect-title">
+        <h2 id="connect-title">Connect the board</h2>
+        <p>Plug a USB-C data cable into <strong>UART1 / USB TO UART</strong>. Set the nearby DIP switch so the CH343 connects to the ESP32. Close serial monitors and disconnect any other ESP32 boards.</p>
+      </section>
+      <section class="flash-path update" aria-labelledby="update-title">
+        <h2 id="update-title">Update a controller</h2>
+        <p>Use the checked command if Spotify Touch Controller is already installed. It verifies the board’s partition table and boot slot, then writes the bootloader, matching partition table, and application. It preserves Wi-Fi, Spotify authorization, and OTA selection.</p>
+        <a href="#terminal">Go to the checked update command</a>
+      </section>
+      <section class="flash-path fresh" aria-labelledby="fresh-title">
+        <h2 id="fresh-title">Install on a fresh board</h2>
+        <p><strong>Flashing replaces the Waveshare demo firmware.</strong> Fresh install writes the bootloader, partition table, application, and initial OTA data. Save a <a href="https://github.com/joeycatic/esp32-spotify-touch-controller/blob/main/docs/setup.md#back-up-and-restore-the-board">verified recovery backup</a> first if you may want to restore the demo.</p>
+        <p>In the browser installer, leave <strong>Erase device</strong> unchecked.</p>
+        <div id="fresh-gate" hidden>
+          <label class="acknowledge"><input type="checkbox" id="fresh-ack"> I have a 7B ready for a fresh install and accept that the demo will be replaced.</label>
+          <esp-web-install-button id="installer" hidden>
+            <button type="button" class="primary" slot="activate">Flash fresh 7B</button>
+          </esp-web-install-button>
+        </div>
+        <p id="browser-message" hidden>Use desktop Chrome or Edge for browser flashing, or use the fresh-install terminal command below.</p>
+      </section>
+      <section class="flash-path terminal" id="terminal" aria-labelledby="terminal-title">
+        <h2 id="terminal-title">Flash from a terminal</h2>
+        <div id="commands" hidden>
+          <p>Extract the <a id="firmware-download">firmware ZIP</a> into one folder. Download <a id="esptool-download">Espressif’s standalone esptool</a> for your system and put its extracted <code>esptool</code> or <code>esptool.exe</code> in that folder. Open a terminal there. On Linux and macOS, run <code>chmod +x esptool</code> if it lacks execute permission.</p>
+          <label for="platform">Computer platform</label>
+          <select id="platform"></select>
+          <p>Replace the example port with your board’s UART1 port. On Windows, use Windows Terminal or PowerShell.</p>
+          <h3>Checked update</h3>
+          <p>Put the <a id="updater-download">checked updater</a> in the same folder. On Linux and macOS, run <code>chmod +x spotctl-update-*</code> before using the command.</p>
+          <pre><code id="update-command"></code></pre>
+          <h3>Fresh install only</h3>
+          <p>Run this command only if you intend to replace the demo or install on a blank 7B.</p>
+          <pre><code id="fresh-command"></code></pre>
+        </div>
+        <noscript>Enable JavaScript to see the release-specific commands.</noscript>
+      </section>
+      <section class="connect" aria-labelledby="after-title">
+        <h2 id="after-title">After flashing</h2>
+        <p>Disconnect <strong>all power for ten seconds</strong>, then reconnect UART1. A fresh installation is ready for <a href="https://github.com/joeycatic/esp32-spotify-touch-controller#quick-start-no-toolchain">Spotify and Wi-Fi setup</a>.</p>
+      </section>
+    </main>
+  </body>
+</html>

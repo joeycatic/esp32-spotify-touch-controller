@@ -9,6 +9,7 @@ import subprocess
 
 
 CHIP = "esp32s3"
+ESPTOOL_VERSION = "5.3.1"
 FLASH_SETTINGS = {"flash_mode": "dio", "flash_freq": "80m", "flash_size": "16MB"}
 SECTOR = 0x1000
 # Erasing each image's final partial sector must also stay within its range.
@@ -39,6 +40,31 @@ def changelog_notes(changelog, version):
     if not body:
         raise ValueError(f"No changelog notes for {version} or Unreleased")
     return body + "\n"
+
+
+def load_manifest(directory):
+    manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
+    if (manifest["schema"] != 1 or manifest["chip"] != CHIP or
+            manifest["flash_settings"] != FLASH_SETTINGS or
+            not VERSION.fullmatch(manifest["version"]) or
+            not re.fullmatch(r"[0-9a-f]{40}", manifest["commit"])):
+        raise ValueError("Not a supported 7B release manifest")
+    parts = manifest["images"]
+    if len(parts) != len(PARTS) or {part["role"] for part in parts} != PARTS.keys():
+        raise ValueError("Expected exactly the four 7B flash images")
+    for part in parts:
+        role = part["role"]
+        offset, _, name = PARTS[role]
+        if part["offset"] != hex(offset) or part["file"] != name:
+            raise ValueError(f"Unexpected offset or filename for {role}")
+        data = (directory / name).read_bytes()
+        check_size(role, len(data))
+        if part["size"] != len(data) or part["sha256"] != sha256(data):
+            raise ValueError(f"SHA-256 or size mismatch for {name}")
+        if role == "otadata" and data != b"\xff" * len(data):
+            raise ValueError("Initial OTA data must select app0 by default")
+    manifest["images"] = sorted(parts, key=lambda part: int(part["offset"], 16))
+    return manifest
 
 
 def package(build, output, version, commit, changelog):

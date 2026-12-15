@@ -1,0 +1,4 @@
+{
+  "extends": ["html-validate:recommended"],
+  "elements": ["html5", { "esp-web-install-button": { "flow": true } }]
+}

@@ -76,6 +76,25 @@ The host resolver ignores Bluetooth and debug pseudo-ports, recognizes both the 
 
 At boot, firmware brings up the I²C bus on GPIO8/9, the `0x24` expander and the GT911 directly; there is no board detection. An unconfigured controller displays “Connect UART1 to set up”, and a display that fails to initialize remains available for headless provisioning through UART1.
 
+### Back up and restore the board
+
+Before replacing the Waveshare demo, make a local 16 MB backup from the same 7B over UART1. Use the [standalone esptool 5.3.1 download](https://github.com/espressif/esptool/releases/tag/v5.3.1) or the pinned esptool installed by `make bootstrap`. Replace `PORT` with the UART1 port and invoke the binary by its path if it is outside your `PATH`.
+
+```text
+esptool --chip esp32s3 --port PORT read-flash 0x0 0x1000000 7b-recovery.bin
+esptool --chip esp32s3 --port PORT read-flash 0x0 0x1000000 7b-recovery-check.bin
+```
+
+Verify both files are 16,777,216 bytes and have identical SHA-256 hashes. Use `sha256sum` on Linux, `shasum -a 256` on macOS, or `Get-FileHash -Algorithm SHA256` in PowerShell. Keep one verified copy and its hash private. Flash images taken from a provisioned board can contain Wi-Fi and Spotify credentials. For the source-built flasher's separate backup directory and manifest requirements, see the [ESP-IDF hardware comparison guide](../firmware/idf/README.md#hardware-comparison).
+
+To recover the original flash contents, verify the saved hash again and write the full backup only to the 7B it came from. Restoring replaces the whole current flash, including any provisioning performed since the backup.
+
+```text
+esptool --chip esp32s3 --port PORT write-flash --flash-mode keep --flash-size keep --flash-freq keep 0x0 7b-recovery.bin
+```
+
+Disconnect all power for ten seconds after esptool verifies the write, then reconnect UART1. The prebuilt fresh-install and checked-update paths are **UNVERIFIED ON HARDWARE**.
+
 ## 3. Create the Spotify Application
 
 1. Sign in to the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard).

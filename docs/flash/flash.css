@@ -1,0 +1,69 @@
+:root {
+  color-scheme: dark;
+  --paper: #101515;
+  --panel: #192121;
+  --ink: #edf4ef;
+  --muted: #b7c8c0;
+  --line: #354844;
+  --green: #baf489;
+  --amber: #ffce87;
+  font: 1rem/1.6 system-ui, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+a { color: var(--green); text-underline-offset: .22em; }
+button, select, input { font: inherit; }
+:focus-visible { outline: 2px solid var(--green); outline-offset: 4px; }
+.page-header, main { width: min(100% - 2.5rem, 55rem); margin-inline: auto; }
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 1.5rem;
+  padding-block: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+.page-header a:first-child { color: var(--ink); font-weight: 650; text-decoration: none; }
+main { padding-block: clamp(2.5rem, 8vw, 5rem); }
+h1, h2, h3 { line-height: 1.13; margin: 0; }
+h1 { font-size: clamp(3rem, 10vw, 6.5rem); letter-spacing: -.075em; }
+h2 { font-size: clamp(1.45rem, 4vw, 2rem); letter-spacing: -.035em; }
+h3 { font-size: 1.1rem; margin-block-start: 1.5rem; }
+p { max-width: 67ch; margin-block: .75rem; }
+.intro { color: var(--muted); font-size: 1.1rem; }
+.status { color: var(--amber); font: .85rem/1.5 ui-monospace, monospace; margin-block: 1.25rem 2rem; }
+.connect { padding: clamp(1.2rem, 3vw, 2rem) 0; border-top: 1px solid var(--line); }
+.flash-path {
+  margin-block: 1rem;
+  padding: clamp(1.2rem, 4vw, 2rem);
+  border: 1px solid var(--line);
+  border-inline-start: .25rem solid var(--green);
+  background: var(--panel);
+}
+.fresh { border-inline-start-color: var(--amber); }
+.fresh strong { color: var(--amber); }
+.terminal { border-inline-start-color: var(--line); }
+.acknowledge { display: flex; align-items: baseline; gap: .6rem; padding-block: .45rem; cursor: pointer; }
+.acknowledge input { flex: 0 0 auto; accent-color: var(--green); }
+.primary {
+  min-height: 44px;
+  margin-top: .5rem;
+  padding: .5rem .95rem;
+  border: 0;
+  border-radius: .25rem;
+  background: var(--green);
+  color: var(--paper);
+  font-weight: 750;
+  cursor: pointer;
+}
+select { min-height: 44px; margin-inline-start: .6rem; }
+pre { padding: .75rem; background: var(--paper); overflow-x: auto; }
+code { font-family: ui-monospace, monospace; font-size: .88em; }
+
+@media (max-width: 32rem) {
+  select { display: block; margin-inline-start: 0; }
+}

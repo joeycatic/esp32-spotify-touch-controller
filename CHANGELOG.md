@@ -10,6 +10,7 @@ All notable changes to this project are documented here.
 - Save or remove the currently playing track or episode from the Spotify library.
 - Document the plan for prebuilt 7B firmware, safer first-time flashing, and toolchain-free provisioning.
 - Build the source-built ESP-IDF 7B target in CI and publish separate, checksummed flash images on version tags.
+- Add a Chrome and Edge installer for fresh 7B boards and a checked esptool updater that keeps provisioning.
 
 ### Changed
 

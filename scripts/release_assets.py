@@ -28,7 +28,9 @@ def sha256(data):
 
 def check_size(role, size):
     start, limit, _ = PARTS[role]
-    if not 0 < size <= limit - start or (role == "otadata" and size != limit - start):
+    # IDF's gen_esp32part.py pads the complete partition-table binary to 3 KiB.
+    exact_sizes = {"partition-table": 0xC00, "otadata": 2 * SECTOR}
+    if not 0 < size <= limit - start or size != exact_sizes.get(role, size):
         raise ValueError(f"Invalid {role} image size for the 7B layout ({size} bytes)")
 
 

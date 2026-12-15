@@ -24,7 +24,7 @@ class ReleaseAssetTests(unittest.TestCase):
         self.commit = "0123456789abcdef0123456789abcdef01234567"
         self.images = {
             "bootloader": ("0x0", "bootloader/bootloader.bin", b"boot"),
-            "partition-table": ("0x8000", "partition_table/partition-table.bin", b"parts"),
+            "partition-table": ("0x8000", "partition_table/partition-table.bin", b"p" * 3072),
             "otadata": ("0xe000", "ota_data_initial.bin", b"\xff" * 8192),
             "app": ("0x10000", "spotify_7b.bin", b"app"),
         }
@@ -75,6 +75,12 @@ class ReleaseAssetTests(unittest.TestCase):
 
     def test_refuses_partition_image_that_reaches_nvs(self):
         (self.build / "partition_table/partition-table.bin").write_bytes(b"a" * 4097)
+        with self.assertRaisesRegex(ValueError, "partition-table image size"):
+            self.package()
+        self.assertFalse(self.output.exists())
+
+    def test_refuses_truncated_partition_table(self):
+        (self.build / "partition_table/partition-table.bin").write_bytes(b"p" * 3071)
         with self.assertRaisesRegex(ValueError, "partition-table image size"):
             self.package()
         self.assertFalse(self.output.exists())

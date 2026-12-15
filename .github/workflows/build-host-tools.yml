@@ -41,13 +41,26 @@ jobs:
           python-version: '3.13.14'
           architecture: ${{ matrix.arch }}
       - name: Install packaging tools
-        run: python -m pip install -r tools/packaging/requirements.txt
+        run: python -m pip install -r tools/packaging/requirements.txt -r tools/provision/requirements.txt
       - name: Freeze and smoke-test the checked updater
         run: |
           python -m PyInstaller --onefile --console --name "spotctl-update-$PLATFORM" \
             --distpath build/host-tools --workpath build/pyinstaller --specpath build \
             scripts/update_7b.py
           "./build/host-tools/spotctl-update-$PLATFORM$EXT" --help
+      - name: Freeze and smoke-test the standalone provisioner
+        run: |
+          python -m PyInstaller --onefile --console --name "spotctl-provision-$PLATFORM" \
+            --collect-data certifi --distpath build/host-tools --workpath build/pyinstaller \
+            --specpath build tools/provision/provision.py
+          program="./build/host-tools/spotctl-provision-$PLATFORM$EXT"
+          "$program" --help
+          if "$program" --check-port --port __spotctl_missing__ > build/port-check.log 2>&1; then
+            echo 'Provisioning unexpectedly detected a nonexistent test port.' >&2
+            exit 1
+          fi
+          cat build/port-check.log
+          grep -F 'Serial port __spotctl_missing__ does not exist' build/port-check.log
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: host-tools-${{ matrix.platform }}

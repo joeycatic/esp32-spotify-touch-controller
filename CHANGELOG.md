@@ -11,6 +11,7 @@ All notable changes to this project are documented here.
 - Document the plan for prebuilt 7B firmware, safer first-time flashing, and toolchain-free provisioning.
 - Build the source-built ESP-IDF 7B target in CI and publish separate, checksummed flash images on version tags.
 - Add a Chrome and Edge installer for fresh 7B boards and a checked esptool updater that keeps provisioning.
+- Publish standalone Wi-Fi and Spotify provisioning tools for Linux, Apple silicon and Intel Macs, and Windows.
 
 ### Changed
 

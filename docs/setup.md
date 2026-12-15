@@ -137,6 +137,28 @@ PORT=/dev/cu.usbserial-DEVICE make provision
 
 Credentials are entered locally. They are never generated as files and the ESP32 never echoes them.
 
+### Provision using a release executable
+
+Everything needed for provisioning is in the executable. Download the file for your computer from the same [GitHub release](https://github.com/joeycatic/esp32-spotify-touch-controller/releases) as the firmware. Compare its SHA-256 with that release's `SHA256SUMS`.
+
+| System | File |
+| --- | --- |
+| Linux x64 | `spotctl-provision-linux-x64` |
+| macOS Apple silicon | `spotctl-provision-macos-arm64` |
+| macOS Intel | `spotctl-provision-macos-x64` |
+| Windows x64 | `spotctl-provision-windows-x64.exe` |
+
+On Linux or macOS, open a terminal in the download folder, make the file executable, and run it. Replace the filename for your system.
+
+```bash
+chmod +x spotctl-provision-linux-x64
+./spotctl-provision-linux-x64
+```
+
+On Windows, run `.\spotctl-provision-windows-x64.exe` from PowerShell in the download folder. On macOS or Windows, an unsigned executable may need local approval. Verify the checksum before approving the downloaded file.
+
+Use `--help` for the setup steps, `--check-port` to check the selected UART1 port before starting, or `--port COM4` (using your port name) to override detection. The prompts and browser use the same local authorization flow and `http://127.0.0.1:8765/callback` redirect URI as `make provision`. Standalone provisioning through UART1 is **UNVERIFIED ON HARDWARE**.
+
 ## 5. First Playback
 
 Open Spotify on a phone, computer, television, or Spotify Connect speaker and start a song. The ESP32 should show playback within the active two-second polling interval. Tap the device name at the top of Now Playing to choose a different output.

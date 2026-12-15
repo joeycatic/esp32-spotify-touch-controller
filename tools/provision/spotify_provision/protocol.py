@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import time
 from dataclasses import dataclass
 from typing import Any, Callable, Iterable, Sequence
@@ -135,6 +136,14 @@ def check_port_access(
     listed_in_group: Callable[[str], bool] = _group_lists_current_user,
 ) -> None:
     """Fail fast on an unusable port, before the Spotify authorization flow."""
+    if sys.platform == "win32":
+        from serial.tools import list_ports
+
+        # COM devices are listed by SetupAPI and do not have a filesystem path.
+        name = port.removeprefix("\\\\.\\").casefold()
+        if any(device.device.casefold() == name for device in list_ports.comports()):
+            return
+        raise ProvisioningError(f"Serial port {port} does not exist. Check Ports (COM & LPT) in Device Manager.")
     if not os.path.exists(port):
         raise ProvisioningError(f"Serial port {port} does not exist")
     if not access(port, os.R_OK | os.W_OK):

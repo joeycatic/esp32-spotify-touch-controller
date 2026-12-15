@@ -42,7 +42,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          sha256sum spotctl-update-* >> SHA256SUMS
+          sha256sum spotctl-update-* spotctl-provision-* >> SHA256SUMS
           sha256sum --check SHA256SUMS
           draft=$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft 2>/dev/null || true)
           if [[ "$draft" == false ]]; then
@@ -55,5 +55,5 @@ jobs:
             gh release create --verify-tag --draft --title "$GITHUB_REF_NAME" \
               --notes-file release-notes.md "${prerelease[@]}" -- "$GITHUB_REF_NAME"
           fi
-          gh release upload --clobber -- "$GITHUB_REF_NAME" ./*.bin manifest.json SHA256SUMS ./spotctl-update-*
+          gh release upload --clobber -- "$GITHUB_REF_NAME" ./*.bin manifest.json SHA256SUMS ./spotctl-*
           gh release edit "$GITHUB_REF_NAME" --draft=false

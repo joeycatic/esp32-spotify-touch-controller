@@ -12,6 +12,10 @@ from typing import Iterable, Protocol
 ESPRESSIF_VID = 0x303A
 WCH_VID = 0x1A86
 _CH343_DESCRIPTION = re.compile(r"CH343|USB Single Serial|USB[- ]Serial", re.I)
+UART1_HINT = (
+    "Connect the UART1 / USB TO UART port with a USB-C data cable and route "
+    "the CH343 DIP switch to ESP32."
+)
 
 
 class PortLike(Protocol):
@@ -56,12 +60,11 @@ def resolve_port(ports: Iterable[PortLike], explicit: str | None = None) -> str:
     if not candidates:
         raise PortResolutionError(
             "No supported ESP32 serial device found.\n"
-            "7B: connect the UART1 / USB TO UART Type-C port with a data cable "
-            "and route its DIP switch to ESP32.\n"
+            f"{UART1_HINT}\n"
             "7B regular-USB fallback: hold BOOT while reconnecting USB.\n"
             "On macOS, confirm CH343 or Espressif appears in System Information > USB; "
             "install/update the Waveshare WCH driver if CH343 appears there without a "
-            "serial port. Override detection with PORT=/dev/..."
+            "serial port. Select a port with --port or PORT."
         )
     best_priority = max(candidate.priority for candidate in candidates)
     best = [candidate for candidate in candidates if candidate.priority == best_priority]
@@ -69,7 +72,7 @@ def resolve_port(ports: Iterable[PortLike], explicit: str | None = None) -> str:
         return best[0].device
     details = ", ".join(f"{item.device} ({item.kind})" for item in best)
     raise PortResolutionError(
-        f"Multiple supported serial devices found: {details}. Set PORT=/dev/..."
+        f"Multiple supported serial devices found: {details}. Select UART1 with --port or PORT."
     )
 
 

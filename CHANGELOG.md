@@ -4,10 +4,25 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [1.0.0-rc.4]
+
+This release candidate adds prebuilt firmware and standalone setup for the
+Waveshare ESP32-S3-Touch-LCD-7B, SKU 31726. Start with the
+[no-toolchain quick start](https://github.com/joeycatic/esp32-spotify-touch-controller#quick-start-no-toolchain).
+
+Fresh browser flashing, retaining provisioning through an update, and the
+standalone provisioning flow are **UNVERIFIED ON HARDWARE**. The project’s
+prior physical validation covered one 7B.
+
 ### Added
 
 - View the Spotify up-next queue and add tracks from playlists or Liked Songs.
 - Save or remove the currently playing track or episode from the Spotify library.
+- Document the plan for prebuilt 7B firmware, safer first-time flashing, and toolchain-free provisioning.
+- Build the source-built ESP-IDF 7B target in CI and publish separate, checksummed flash images on version tags.
+- Add a Chrome and Edge installer for fresh 7B boards and a checked esptool updater that verifies the complete partition table and keeps provisioning.
+- Publish standalone Wi-Fi and Spotify provisioning tools for Linux, Apple silicon and Intel Macs, and Windows.
+- Add read-only developer setup diagnostics on POSIX and PowerShell and explain how to resolve serial connection failures.
 
 ### Changed
 
@@ -16,6 +31,7 @@ All notable changes to this project are documented here.
   and current-track states.
 - Report the 7B's boot-tuned 120 MHz PSRAM profile accurately; runtime
   temperature retuning is unsupported on this board.
+- Lead with the no-toolchain quick start and document release, backup, and hardware verification steps.
 
 ### Removed
 

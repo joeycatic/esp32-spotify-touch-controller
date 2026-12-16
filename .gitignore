@@ -12,3 +12,4 @@ docs/superpowers/
 secrets.json
 provisioning.json
 /firmware/idf/managed_components/
+/docs/flash/node_modules/

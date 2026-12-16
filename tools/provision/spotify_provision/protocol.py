@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import errno
 import json
 import os
+import sys
 import time
 from dataclasses import dataclass
 from typing import Any, Callable, Iterable, Sequence
+
+from .ports import UART1_HINT
 
 
 class ProvisioningError(RuntimeError):
@@ -106,23 +110,25 @@ def _permission_message(
     lines = [f"No permission to open {port}."]
     if group is None:
         lines.append("Check that your user may read and write the device.")
-        return "\n".join(lines)
-    if group in session:
+        if sys.platform.startswith("linux"):
+            lines.append('If UART1 belongs to dialout, run sudo usermod -aG dialout "$USER", then log out and back in.')
+    elif group in session:
         lines.append(
-            f"Your session already carries the {group!r} group, so something else is"
+            f"Your session already has the {group!r} group, so something else is denying access."
         )
-        lines.append("denying access (a lock held by another program, or SELinux).")
-        return "\n".join(lines)
-    if listed_in_group(group):
+        lines.append("Close any program using the port and check the device permissions.")
+    elif listed_in_group(group):
         lines.append(
             f"You are a member of {group!r}, but this login session predates that."
         )
-        lines.append("Log out and back in to pick it up, or run just this command with:")
-        lines.append(f"  sg {group} -c 'make provision'")
-        return "\n".join(lines)
-    lines.append(f"The device is owned by the {group!r} group. Join it with:")
-    lines.append(f"  sudo usermod -aG {group} \"$USER\"")
-    lines.append("then log out and back in.")
+        lines.append(f"Log out and back in, or start a shell with `sg {group}` and retry there.")
+    elif group in {"dialout", "uucp"}:
+        lines.append(f"The device is owned by the {group!r} group. Join it with:")
+        lines.append(f"  sudo usermod -aG {group} \"$USER\"")
+        lines.append("then log out and back in.")
+    else:
+        lines.append(f"The device is owned by {group!r}. Ask your administrator for UART1 access.")
+    lines.append(UART1_HINT)
     return "\n".join(lines)
 
 
@@ -135,8 +141,18 @@ def check_port_access(
     listed_in_group: Callable[[str], bool] = _group_lists_current_user,
 ) -> None:
     """Fail fast on an unusable port, before the Spotify authorization flow."""
+    if sys.platform == "win32":
+        from serial.tools import list_ports
+
+        # COM devices are listed by SetupAPI and do not have a filesystem path.
+        name = port.removeprefix("\\\\.\\").casefold()
+        if any(device.device.casefold() == name for device in list_ports.comports()):
+            return
+        raise ProvisioningError(
+            f"Serial port {port} does not exist. Check Ports (COM & LPT) in Device Manager.\n{UART1_HINT}"
+        )
     if not os.path.exists(port):
-        raise ProvisioningError(f"Serial port {port} does not exist")
+        raise ProvisioningError(f"Serial port {port} does not exist.\n{UART1_HINT}")
     if not access(port, os.R_OK | os.W_OK):
         raise ProvisioningError(
             _permission_message(
@@ -160,7 +176,13 @@ def provision_serial(
     try:
         connection_context = factory(port=port, baudrate=115200, timeout=0.5)
     except OSError as error:
-        raise ProvisioningError(f"Could not open {port}: {error}") from error
+        if sys.platform.startswith("linux") and error.errno in (errno.EACCES, errno.EPERM):
+            raise ProvisioningError(_permission_message(
+                port, _device_group(port), _session_groups(), _group_lists_current_user
+            )) from error
+        raise ProvisioningError(
+            f"Could not open {port}: {error}\nClose other apps using the port. {UART1_HINT}"
+        ) from error
 
     with connection_context as connection:
         if settle_seconds:
@@ -182,11 +204,14 @@ def provision_serial(
                 response = json.loads(line.decode("utf-8"))
             except (UnicodeDecodeError, json.JSONDecodeError):
                 continue
-            if response.get("v") != 1 or response.get("type") != "provision_result":
+            if not isinstance(response, dict) or response.get("v") != 1 or response.get("type") != "provision_result":
                 continue
             if response.get("ok") is True:
                 return True
             message = str(response.get("message") or response.get("code") or "rejected")
             raise ProvisioningError(f"The ESP32 rejected provisioning: {message}")
 
-    raise ProvisioningError("Timed out waiting for the ESP32 provisioning response")
+    raise ProvisioningError(
+        f"Timed out waiting for the ESP32 provisioning response. {UART1_HINT}\n"
+        "Check that the display shows setup, or reset the board while holding BOOT and retry."
+    )

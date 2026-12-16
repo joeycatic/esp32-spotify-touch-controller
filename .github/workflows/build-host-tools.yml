@@ -1,0 +1,68 @@
+name: Build standalone setup tools
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-22.04
+            platform: linux-x64
+            arch: x64
+          - runner: macos-15
+            platform: macos-arm64
+            arch: arm64
+          - runner: macos-15-intel
+            platform: macos-x64
+            arch: x64
+          - runner: windows-2022
+            platform: windows-x64
+            arch: x64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    env:
+      PLATFORM: ${{ matrix.platform }}
+      EXT: ${{ matrix.platform == 'windows-x64' && '.exe' || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13.14'
+          architecture: ${{ matrix.arch }}
+      - name: Install packaging tools
+        run: python -m pip install -r tools/packaging/requirements.txt -r tools/provision/requirements.txt
+      - name: Freeze and smoke-test the checked updater
+        run: |
+          python -m PyInstaller --onefile --console --name "spotctl-update-$PLATFORM" \
+            --distpath build/host-tools --workpath build/pyinstaller --specpath build \
+            scripts/update_7b.py
+          "./build/host-tools/spotctl-update-$PLATFORM$EXT" --help
+      - name: Freeze and smoke-test the standalone provisioner
+        run: |
+          python -m PyInstaller --onefile --console --name "spotctl-provision-$PLATFORM" \
+            --collect-data certifi --distpath build/host-tools --workpath build/pyinstaller \
+            --specpath build tools/provision/provision.py
+          program="./build/host-tools/spotctl-provision-$PLATFORM$EXT"
+          "$program" --help
+          if "$program" --check-port --port __spotctl_missing__ > build/port-check.log 2>&1; then
+            echo 'Provisioning unexpectedly detected a nonexistent test port.' >&2
+            exit 1
+          fi
+          cat build/port-check.log
+          grep -F 'Serial port __spotctl_missing__ does not exist' build/port-check.log
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: host-tools-${{ matrix.platform }}
+          path: build/host-tools/
+          if-no-files-found: error

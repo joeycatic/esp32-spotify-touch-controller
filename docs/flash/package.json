@@ -1,0 +1,13 @@
+{
+  "name": "spotify-touch-flasher",
+  "private": true,
+  "scripts": {
+    "lint": "html-validate index.html && node --check flash.js"
+  },
+  "dependencies": {
+    "esp-web-tools": "10.5.2"
+  },
+  "devDependencies": {
+    "html-validate": "11.29.0"
+  }
+}

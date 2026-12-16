@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
-import json
+import html
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from typing import Any
+import json
+import ssl
+import sys
+from typing import Any, Callable
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlencode, urlparse
 from urllib.request import Request, urlopen
@@ -38,7 +41,14 @@ def parse_callback_path(path: str, expected_state: str) -> str:
 
 def _request_json(request: Request, timeout: float = 15.0) -> dict[str, Any]:
     try:
-        with urlopen(request, timeout=timeout) as response:
+        options = {}
+        if getattr(sys, "frozen", False):
+            import certifi
+
+            context = ssl.create_default_context()
+            context.load_verify_locations(certifi.where())
+            options["context"] = context
+        with urlopen(request, timeout=timeout, **options) as response:
             return json.loads(response.read().decode("utf-8"))
     except HTTPError as error:
         raise OAuthCallbackError(
@@ -81,7 +91,12 @@ def verify_access_token(access_token: str) -> str:
     return str(display_name or "Spotify user")
 
 
-def wait_for_callback(expected_state: str, timeout_seconds: float = 180.0) -> str:
+def wait_for_callback(
+    expected_state: str,
+    timeout_seconds: float = 180.0,
+    *,
+    on_listening: Callable[[], None] | None = None,
+) -> str:
     result: dict[str, str | Exception] = {}
 
     class CallbackHandler(BaseHTTPRequestHandler):
@@ -100,7 +115,7 @@ def wait_for_callback(expected_state: str, timeout_seconds: float = 180.0) -> st
                 "<style>body{font:18px system-ui;background:#101010;color:#fff;"
                 "display:grid;place-items:center;height:100vh;margin:0}main{max-width:34rem;"
                 "padding:2rem;background:#181818;border-radius:1rem}</style>"
-                f"<main><h1>ESP32 Spotify Controller</h1><p>{message}</p></main>"
+                f"<main><h1>ESP32 Spotify Controller</h1><p>{html.escape(message)}</p></main>"
             ).encode("utf-8")
             self.send_response(status)
             self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -111,10 +126,17 @@ def wait_for_callback(expected_state: str, timeout_seconds: float = 180.0) -> st
         def log_message(self, _format: str, *_args: object) -> None:
             return
 
-    server = HTTPServer(("127.0.0.1", 8765), CallbackHandler)
-    server.timeout = timeout_seconds
-    server.handle_request()
-    server.server_close()
+    try:
+        server = HTTPServer(("127.0.0.1", 8765), CallbackHandler)
+    except OSError as error:
+        raise OAuthCallbackError(
+            f"Could not listen at {REDIRECT_URI}. Close other apps using port 8765 and retry."
+        ) from error
+    with server:
+        server.timeout = timeout_seconds
+        if on_listening is not None:
+            on_listening()
+        server.handle_request()
 
     if "error" in result:
         raise result["error"]  # type: ignore[misc]

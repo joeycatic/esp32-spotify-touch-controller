@@ -1,3 +1,5 @@
+> **Demo video placeholder.** Owner footage will go here.
+
 <div align="center">
   <h1>ESP32 Spotify Touch Controller</h1>
   <p>A standalone touchscreen remote for Spotify Connect, built for the Waveshare ESP32-S3-Touch-LCD-7B.</p>
@@ -9,70 +11,47 @@
   </p>
 </div>
 
-The controller connects directly to Wi-Fi and Spotify after a one-time setup over USB. It controls playback on a separate Spotify Connect device; **the ESP32 does not play audio**. Once configured, no computer, Raspberry Pi, or cloud relay needs to stay online.
+**Why this project?** After one-time USB setup, the 7B connects directly to Wi-Fi and Spotify without a computer, Raspberry Pi, or cloud relay. It controls a separate Spotify Connect device. **The ESP32 does not play audio.**
 
 ## At a glance
 
 | | Details |
 | --- | --- |
-| **Board** | Waveshare ESP32-S3-Touch-LCD-7B, SKU 31726, 1024 × 600 display |
+| **Board** | [Waveshare ESP32-S3-Touch-LCD-7B (SKU 31726)](https://www.waveshare.com/esp32-s3-lcd-7b.htm?sku=31726), 1024 × 600 touchscreen |
 | **Playback** | Controls Spotify on a phone, computer, speaker, TV, or other Spotify Connect device |
 | **Network** | 2.4 GHz Wi-Fi and internet access |
-| **Account** | Spotify Premium and a Spotify developer application |
-| **Setup** | Browser-based Spotify authorization and local USB serial provisioning |
+| **Account** | Spotify Premium and your own Spotify developer app. Development Mode (Personal) supports up to five allowlisted users. |
+| **Setup** | USB-C data cable, Chrome or Edge for browser flashing, and a standalone provisioning executable |
 
-## What it can do
+**Release candidate.** On one physical 7B, the display, touch, playback controls, library, artwork loading, provisioning, and Wi-Fi recovery have been checked. A one-hour Spotify playback soak completed on **November 7, 2026** with a stable display and no recorded reset or panic. The prebuilt flashing and standalone provisioning path is **UNVERIFIED ON HARDWARE**. See the [hardware checklist](docs/hardware-checklist.md) for results and remaining checks.
 
-- Control playback, seek, volume, shuffle, and repeat.
-- Choose a Spotify Connect output and transfer playback to it.
-- Browse playlists, songs, and Liked Songs; view the up-next queue and add songs to it.
-- Save or remove the playing track or episode from your Spotify library.
-- Show album art, load playlist thumbnails as needed, and open the current Spotify item with a QR code.
-- Recover setup from the touchscreen or USB serial if Wi-Fi or Spotify authorization needs to be changed.
+## Quick start (no toolchain)
 
-## Requirements
+You need Spotify Premium, your own Spotify developer app, and 2.4 GHz Wi-Fi. Development Mode (Personal) supports up to five allowlisted users. [Spotify app requirements](https://developer.spotify.com/personal/documentation/web-api/concepts/apps)
 
-- A Waveshare **ESP32-S3-Touch-LCD-7B (SKU 31726)**. The former 240 × 320 board is no longer supported.
-- Linux, macOS, or Windows with WSL, plus Python 3, `curl`, `tar`, `git`, `g++`, and a USB-C data cable.
-- A 2.4 GHz Wi-Fi network with internet access.
-- Spotify Premium, a Spotify developer application with Web API access, and another Spotify Connect device for audio playback.
-
-For Spotify Development Mode, the app owner needs Premium and each account using the app must be on its allowlist (up to five users). See [Spotify's Development Mode requirements](https://developer.spotify.com/documentation/web-api/concepts/quota-modes).
-
-## Set up
-
-The recommended firmware for the 7B is the source-built ESP-IDF target. It rebuilds the SDK with the memory settings needed by the RGB display. The faster Arduino CLI target (`make build` / `make flash`) is retained for development, but is not the target to flash to this board.
-
-1. Install the pinned project tools and run the automated checks:
-
-   ```bash
-   make bootstrap
-   make test
-   ```
-
-2. Install ESP-IDF **v5.5.5** and its ESP32-S3 tools, then build the firmware. See the [ESP-IDF build guide](firmware/idf/README.md) for the platform-specific setup.
-
-   ```bash
-   make build-idf
-   ```
-
-3. Follow the [setup guide](docs/setup.md) to flash the board. Connect the cable to **UART1 / USB TO UART** and set the nearby DIP switch to route the adapter to the ESP32. The checked flash procedure requires a verified recovery backup; the guide explains the safeguards and platform-specific commands.
-
-4. Create a Spotify developer application and add this redirect URI exactly:
+1. Get the [Waveshare 7B touchscreen, SKU 31726](https://www.waveshare.com/esp32-s3-lcd-7b.htm?sku=31726), and a USB-C data cable.
+2. Sign in to the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) with your Premium account. Create an app for personal use, select **Web API** if prompted, and add this exact redirect URI.
 
    ```text
    http://127.0.0.1:8765/callback
    ```
 
-5. With the board connected, run provisioning:
+   Save the app, allowlist the account you’ll use under **User Management**, and copy the app’s **Client ID**. The provisioner uses PKCE and requires only the Client ID.
 
-   ```bash
-   make provision
-   ```
+3. Open the [7B flasher](https://joeycatic.github.io/esp32-spotify-touch-controller/flash/) in desktop Chrome or Edge. Connect **UART1 / USB TO UART**, set its DIP switch to route the CH343 adapter to the ESP32, and follow the fresh install instructions. Flashing replaces the Waveshare demo. The page also has a terminal fallback and a checked update command for an already provisioned 7B. After flashing, disconnect all power for ten seconds and reconnect UART1.
+4. Download the [standalone provisioner for your computer](docs/setup.md#provision-using-a-release-executable) from the same GitHub release as the firmware. Run it from a terminal, enter your Client ID and Wi-Fi details, and approve Spotify access in the browser. Wait for the board to accept setup and restart.
+5. Open Spotify on a phone, computer, speaker, or another Spotify Connect device and play a song. The controller will pick up the session. Tap **Devices** to choose an audio output.
 
-   Enter the Client ID and Wi-Fi details when prompted, then approve access in your browser. The utility uses PKCE and does not require a client secret. Start Spotify on your audio device; the controller will find its playback session.
+For serial and account troubleshooting, reset, and recovery, see the [setup guide](docs/setup.md).
 
-The [full setup guide](docs/setup.md) covers Spotify developer settings, serial-port selection, first playback, reset and recovery, and troubleshooting.
+## What it can do
+
+- Control playback, seek, volume, shuffle, and repeat.
+- Choose a Spotify Connect output and transfer playback to it.
+- Browse playlists, songs, and Liked Songs. View the up-next queue and add songs to it.
+- Save or remove the playing track or episode from your Spotify library.
+- Show album art, load playlist thumbnails as needed, and open the current Spotify item with a QR code.
+- Recover setup from the touchscreen or USB serial if Wi-Fi or Spotify authorization needs to be changed.
 
 ## Touch controls
 
@@ -90,28 +69,26 @@ The [full setup guide](docs/setup.md) covers Spotify developer settings, serial-
 
 The gear menu opens diagnostics, the four-corner touch test, and setup reset. Hold **Reset setup** for three seconds to erase the saved configuration.
 
-## Project status
-
-This is a release candidate targeting the 7B only. On one physical 7B, the display, touch, playback controls, library, artwork loading, provisioning, and Wi-Fi recovery have been checked. A one-hour Spotify playback soak completed on **November 7, 2026** with a stable display and no recorded reset or panic. Expired-token refresh, revoked authorization, rate-limit recovery, and heap trends remain unchecked; see the [hardware checklist](docs/hardware-checklist.md) for results and remaining items.
-
 ## Known limits
 
-- The controller sends playback commands to Spotify Connect; it has no audio output of its own.
-- Spotify Premium is required for playback control. The ESP32-S3 supports 2.4 GHz Wi-Fi, not a 5 GHz-only network.
 - Spotify development mode may hide tracks in followed playlists that you neither own nor collaborate on. These playlists remain available as play-only entries.
-- Liked Songs playback queues the selected item and up to 49 currently loaded following songs; it does not create an unlimited queue.
+- Liked Songs playback queues the selected item and up to 49 currently loaded following songs.
 - Global search, playlist editing, lyrics, podcast-library browsing, camera, sensors, and battery operation are outside this release.
 
 ## Security and credentials
 
 The provisioning utility requests access with OAuth PKCE, uses verified HTTPS, and does not use a Spotify client secret. Wi-Fi details, the Spotify Client ID, and the refresh token are stored in versioned NVS slots on the ESP32; access tokens are held in RAM. **Flash encryption and secure boot are not enabled**, so someone with physical access and suitable equipment may be able to extract stored credentials. Never commit or share provisioning data, tokens, or Wi-Fi passwords. See [architecture and security](docs/architecture.md) for details.
 
-## Development
+## Developing
+
+Use Linux, macOS, or WSL with Python 3, `curl`, `tar`, `git`, and `g++`. The source-built ESP-IDF **v5.5.5** target rebuilds the SDK with the 7B display’s memory settings. Use it for firmware flashed to a 7B. `make build` uses the faster Arduino CLI compile for development. Follow the [setup guide](docs/setup.md) for installation, the verified-backup flash procedure, and Windows PowerShell equivalents.
 
 | Command | Purpose |
 | --- | --- |
+| `make doctor` | Diagnose the source-build tools, ESP-IDF environment, and Linux UART1 access |
 | `make bootstrap` | Install pinned Arduino libraries and the local provisioning environment |
 | `make test` | Run native C++ and Python checks |
+| `make build` | Compile the development target using Arduino CLI |
 | `make build-idf` | Build the recommended 7B firmware with source-built ESP-IDF |
 | `make flash-idf` | Flash the source-built firmware using the checked procedure |
 | `make provision` | Configure Spotify and Wi-Fi over USB serial |

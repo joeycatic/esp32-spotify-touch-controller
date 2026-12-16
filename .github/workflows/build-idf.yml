@@ -1,0 +1,88 @@
+name: Build ESP-IDF 7B firmware
+
+on:
+  workflow_call:
+    inputs:
+      package-release:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  IDF_VERSION: v5.5.5
+  PYTHON_VERSION: '3.12.13'
+  IDF_CCACHE_ENABLE: '1'
+  CCACHE_MAXSIZE: 400M
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Cache Arduino sources consumed by the ESP-IDF build
+        id: arduino
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .arduino/data/packages/esp32/hardware
+            .arduino/user/libraries
+          key: idf-arduino-sources-ubuntu24-${{ runner.arch }}-${{ hashFiles('scripts/bootstrap.sh', 'arduino-cli.yaml', 'firmware/SpotifyController/lv_conf.h') }}
+      - name: Install pinned Arduino components
+        if: steps.arduino.outputs.cache-hit != 'true'
+        run: |
+          make bootstrap
+          .tools/arduino-cli cache clean --config-file arduino-cli.yaml
+      - name: Cache ESP-IDF and its compiler toolchain
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .tools/esp-idf
+            .tools/idf-tools/tools
+          key: idf-ubuntu24-${{ runner.arch }}-${{ env.IDF_VERSION }}-esp32s3
+      - name: Install ESP-IDF and its Python environment
+        env:
+          IDF_TOOLS_PATH: ${{ github.workspace }}/.tools/idf-tools
+        run: |
+          if [[ ! -d .tools/esp-idf/.git ]]; then
+            git clone --depth 1 --recurse-submodules --shallow-submodules --jobs 4 \
+              --branch "$IDF_VERSION" https://github.com/espressif/esp-idf.git .tools/esp-idf
+          fi
+          .tools/esp-idf/install.sh esp32s3
+      - name: Cache managed components
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: firmware/idf/managed_components
+          key: idf-components-ubuntu24-${{ runner.arch }}-${{ env.IDF_VERSION }}-${{ hashFiles('firmware/idf/dependencies.lock', 'firmware/idf/main/idf_component.yml') }}
+      - name: Cache C and C++ objects
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ccache
+          key: idf-ccache-ubuntu24-${{ runner.arch }}-${{ env.IDF_VERSION }}-${{ hashFiles('scripts/bootstrap.sh', 'firmware/idf/sdkconfig.defaults') }}-${{ github.sha }}
+          restore-keys: |
+            idf-ccache-ubuntu24-${{ runner.arch }}-${{ env.IDF_VERSION }}-${{ hashFiles('scripts/bootstrap.sh', 'firmware/idf/sdkconfig.defaults') }}-
+      - name: Install ccache
+        run: |
+          if ! command -v ccache; then
+            sudo apt-get update
+            sudo apt-get install --yes --no-install-recommends ccache
+          fi
+      - name: Build source-built 7B target
+        run: make build-idf
+      - name: Package separate flash images
+        if: inputs.package-release
+        run: scripts/make-release-assets.sh "$GITHUB_REF_NAME"
+      - name: Upload firmware and release metadata
+        if: inputs.package-release
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: firmware-7b
+          path: build/release-assets/
+          if-no-files-found: error
